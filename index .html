@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Batalha das Bases</title>
+<meta name="claude:search" content="Jogo de tabuleiro escolar de perguntas e respostas para duas duplas, com atacante e defensor. Role um dado, responda, avance pelo tabuleiro com casas especiais e invada a base adversária. Perguntas editáveis.">
+<style>
+:root{--bg:#e8f0e4;--card:#fff;--ink:#1d2b24;--line:#1d2b24;--a:#1565c0;--b:#c62828;--bom:#b9e6a8;--ruim:#ffd59a;--dem:#d7b8f3}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14201a;--card:#1f2e26;--ink:#eef5ea;--line:#8fa898;--a:#64a8f0;--b:#f07070;--bom:#2f5a2a;--ruim:#6b4a17;--dem:#4d2f6e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14201a;--card:#1f2e26;--ink:#eef5ea;--line:#8fa898;--a:#64a8f0;--b:#f07070;--bom:#2f5a2a;--ruim:#6b4a17;--dem:#4d2f6e}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font:900 2rem/1.1 Georgia,serif;margin:0 0 8px}h2{font-size:1.05rem;margin:14px 0 6px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+input,textarea{width:100%;padding:8px;margin:4px 0;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px}
+button{font:inherit;font-weight:700;padding:10px 16px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:inherit;cursor:pointer}
+.op{display:block;width:100%;text-align:left;margin:6px 0}
+.trilha{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:4px 0}
+.casa{aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:var(--card);display:grid;place-items:center;font-size:.8rem;text-align:center}
+.bom{background:var(--bom)}.ruim{background:var(--ruim)}.dem{background:var(--dem)}
+.eu{outline:4px solid var(--c);font-size:1.4rem}
+.dado{font-size:4rem;line-height:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Batalha das Bases</h1>
+<div id="inicio">
+<div class="box">
+<h2>Equipe Azul</h2><input id="a0" placeholder="Nome do atacante"><input id="d0" placeholder="Nome do defensor">
+<h2>Equipe Vermelha</h2><input id="a1" placeholder="Nome do atacante"><input id="d1" placeholder="Nome do defensor">
+<p><button id="go">Começar partida</button></p>
+</div>
+<div class="box">
+<b>Como jogar</b>
+<p>O atacante rola o dado. O número define o nível da pergunta. Se acertar, anda esse número de casas; se errar, fica parado. Ao chegar à base (casa 16), o defensor adversário responde uma pergunta: se acertar, o atacante volta 4 casas; se errar, a base cai e o ataque vence.</p>
+<p>⭐ avança 2 · 🛡️ escudo contra a próxima punição<br>⬅️ volta 1 · ⛓️ perde a próxima vez<br>😈 adversário volta 1 · 🔄 sua próxima pergunta vai para a outra equipe: se ela acertar, se salva; se errar, volta 2</p>
+</div>
+<details class="box"><summary>Banco de questões</summary>
+<div id="banco"></div>
+<h2>Adicionar perguntas</h2>
+<p>Uma por linha, com a resposta certa primeiro:<br>nível; pergunta; certa; errada; errada; errada; solução</p>
+<textarea id="extra" rows="5" placeholder="1; O que fazer com óleo de cozinha usado?; Levar a um ponto de coleta; Jogar na pia; Jogar na rua; Jogar no rio; Guarde em garrafa fechada e entregue para reciclagem."></textarea>
+</details>
+</div>
+<div id="jogo" hidden>
+<div id="tab"></div>
+<div class="box" id="painel" aria-live="polite"></div>
+</div>
+</main>
+<script>
+const BASE=`1;Onde devemos jogar o lixo?;Na lixeira;Na rua;No rio;No terreno baldio;Descarte o lixo na lixeira e separe os recicláveis.
+1;O que ajuda a economizar água?;Fechar a torneira ao escovar os dentes;Lavar a calçada com mangueira;Tomar banhos longos;Deixar a torneira pingando;Feche torneiras, conserte vazamentos e tome banhos curtos.
+1;Plantar árvores ajuda a…;Melhorar o ar e dar sombra;Poluir os rios;Aumentar o lixo;Gastar o solo;Plante espécies nativas e cuide das mudas.
+1;Qual atitude economiza energia?;Apagar as luzes ao sair;Deixar a TV ligada;Abrir a geladeira à toa;Ligar tudo junto;Desligue o que não está usando e aproveite a luz do sol.
+2;Na coleta seletiva, qual é a cor do papel?;Azul;Vermelho;Verde;Amarelo;Separe: azul papel, vermelho plástico, verde vidro, amarelo metal.
+2;O que significam os 3 R?;Reduzir, reutilizar e reciclar;Rasgar, remover e repor;Regar, roçar e recolher;Rodar, repetir e reter;Primeiro reduza o consumo, depois reutilize e por último recicle.
+2;Como reduzir o plástico no dia a dia?;Usar sacola e garrafa reutilizáveis;Usar mais copos descartáveis;Queimar o plástico;Jogar no mar;Troque descartáveis por itens duráveis.
+2;Qual destes leva mais tempo para se decompor?;Vidro;Casca de banana;Papel;Folha seca;Reutilize potes e garrafas e leve o vidro à coleta seletiva.
+3;O que fazer com restos de frutas e verduras?;Compostagem;Queimar;Jogar no rio;Misturar ao vidro;A compostagem transforma restos orgânicos em adubo.
+3;Como descartar pilhas usadas?;Em pontos de coleta;No lixo comum;Enterradas no quintal;No vaso sanitário;Pilhas têm metais que contaminam: entregue em pontos de coleta.
+3;Qual é uma fonte de energia renovável?;Solar;Carvão mineral;Petróleo;Gás natural;Incentive energia solar e eólica no lugar dos combustíveis fósseis.
+3;Qual bioma predomina no Piauí?;Caatinga;Pampa;Pantanal;Mata de Araucárias;Proteja a Caatinga: evite queimadas e desmatamento e preserve espécies nativas.
+4;Qual gás é o principal causador do aquecimento global pela ação humana?;Gás carbônico;Oxigênio;Nitrogênio;Hélio;Use transporte coletivo ou bicicleta, preserve florestas e use energia limpa.
+4;O que protege as margens dos rios contra o assoreamento?;Mata ciliar;Asfalto;Aterro de lixo;Pasto;Preserve e replante a vegetação das margens.
+4;Qual é um grande risco das queimadas?;Perda de fertilidade do solo;Aumento das nascentes;Ar mais limpo;Mais animais;Não use fogo para limpar terrenos; denuncie queimadas aos bombeiros (193).
+4;O que é o chorume?;Líquido poluente do lixo em decomposição;Um tipo de adubo mineral;Gás da camada de ozônio;Água de nascente;Aterros sanitários impermeabilizados coletam e tratam o chorume.
+5;O que é eutrofização?;Excesso de nutrientes na água, com proliferação de algas;Falta de chuva no sertão;Erosão causada pelo vento;Derretimento das geleiras;Trate o esgoto e use fertilizantes sem exagero.
+5;Quais substâncias mais destruíram a camada de ozônio?;CFCs;Vapor de água;Gás oxigênio;Sais minerais;Substitua os CFCs, como prevê o Protocolo de Montreal.
+5;Qual é a principal causa do desmatamento na Amazônia?;Abertura de pastagens;Turismo;Pesca artesanal;Energia solar;Fiscalize, recupere áreas degradadas e apoie a produção sem desmatamento.
+5;Que prática ajuda a combater a desertificação?;Manter a cobertura vegetal do solo;Queimar a vegetação;Criar animais em excesso;Retirar toda a lenha;Reflorestamento e manejo correto protegem o solo.
+6;Qual acordo de 2015 busca limitar o aquecimento global?;Acordo de Paris;Protocolo de Montreal;Tratado de Tordesilhas;Protocolo de Kyoto;Os países devem cortar emissões, e cada pessoa pode cobrar e colaborar.
+6;O que é bioacumulação em cadeia, ou magnificação trófica?;Aumento de poluentes a cada nível da cadeia alimentar;Aumento de árvores na floresta;Reciclagem natural do vidro;Redução do sal no mar;Evite que mercúrio e agrotóxicos cheguem à água e ao solo.
+6;O que são ilhas de calor?;Áreas urbanas mais quentes que o entorno;Vulcões no oceano;Desertos gelados;Correntes marinhas quentes;Crie áreas verdes e arborize as ruas.
+6;O que é logística reversa?;Retorno de produtos usados para o fabricante dar destino correto;Transporte de lixo para o mar;Venda de produtos vencidos;Queima de embalagens;Devolva eletrônicos, pneus, lâmpadas e pilhas nos pontos de coleta.`;
+const ESP={2:"bom",3:"dem",5:"ruim",6:"esc",8:"troca",9:"bom",11:"pris",12:"dem",13:"esc",14:"troca"};
+const ICO={bom:"⭐",esc:"🛡️",ruim:"⬅️",pris:"⛓️",dem:"😈",troca:"🔄"};
+const FIM=16,$=i=>document.getElementById(i);
+let T,vez,Q,usadas,log="";
+try{$("extra").value=localStorage.getItem("extra")||""}catch(e){}
+$("banco").innerHTML=BASE.split("\n").map(l=>{const p=l.split(";");return `<p><b>Nível ${p[0]}:</b> ${p[1]}<br>✅ ${p[2]}<br>🌱 ${p[6]}</p>`}).join("");
+const nome=t=>"Equipe "+["Azul","Vermelha"][t];
+$("go").onclick=()=>{
+ try{localStorage.setItem("extra",$("extra").value)}catch(e){}
+ Q=(BASE+"\n"+$("extra").value).split("\n").map(l=>l.split(";").map(s=>s.trim())).filter(p=>p.length>=6&&p[0]>=1&&p[0]<=6&&p.every(Boolean));
+ T=[0,1].map(i=>({a:$("a"+i).value||"Atacante",d:$("d"+i).value||"Defensor",p:0,escudo:0,preso:0,troca:0}));
+ vez=0;usadas=new Set;log="";$("inicio").hidden=true;$("jogo").hidden=false;turno();
+};
+function desenha(){
+ $("tab").innerHTML=T.map((t,i)=>{let h=`<h2 style="color:var(--${"ab"[i]})">${nome(i)} ataca ${t.escudo?"🛡️":""}</h2><div class="trilha" style="--c:var(--${"ab"[i]})">`;
+ for(let c=0;c<=FIM;c++){const e=ESP[c],k=e=="esc"?"bom":e=="pris"?"ruim":e=="troca"?"dem":e||"";
+  h+=`<div class="casa ${k} ${t.p==c?"eu":""}">${t.p==c?"🏃":c==FIM?"🏰":ICO[e]||c}</div>`}
+ return h+"</div>"}).join("");
+}
+function tela(html,botao,fn){
+ desenha();$("painel").innerHTML=(log?`<p><b>${log}</b></p>`:"")+html;log="";
+ if(botao){const b=document.createElement("button");b.textContent=botao;b.onclick=fn;$("painel").append(b)}
+}
+const s=x=>x.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function turno(){
+ const t=T[vez];
+ if(t.preso){t.preso=0;log=nome(vez)+" estava paralisada e perdeu a vez.";vez=1-vez;return turno()}
+ tela(`<p>Vez de <b>${s(t.a)}</b> (${nome(vez)}).</p>`,"Rolar o dado",()=>{
+  const d=1+Math.random()*6|0,outra=t.troca,quem=outra?1-vez:vez;t.troca=0;
+  tela(`<div class="dado">${"⚀⚁⚂⚃⚄⚅"[d-1]}</div><p>Pergunta nível ${d} para <b>${nome(quem)}</b>${outra?" (pergunta repassada 🔄)":""}.</p>`,"Ver pergunta",()=>pergunta(d,ok=>{
+   if(outra){
+    if(ok)log=nome(quem)+" acertou e se salvou.";
+    else log=punir(quem,2);
+    return passa();
+   }
+   if(!ok){log="Resposta errada. O atacante fica onde está.";return passa()}
+   t.p=Math.min(FIM,t.p+d);log="Acertou! Avançou "+d+".";
+   casa();
+  }));
+ });
+}
+function pergunta(n,fim){
+ let l=Q.filter(p=>p[0]==n&&!usadas.has(p));
+ if(!l.length){Q.forEach(p=>p[0]==n&&usadas.delete(p));l=Q.filter(p=>p[0]==n)}
+ const p=l[Math.random()*l.length|0];usadas.add(p);
+ tela(`<p>Nível ${n}</p><h2>${s(p[1])}</h2>`);
+ p.slice(2,6).map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).forEach(([,x])=>{
+  const b=document.createElement("button");b.className="op";b.textContent=x;
+  b.onclick=()=>{const ok=x==p[2];tela(`<p>${ok?"✅ Correto!":"❌ Errado. Resposta: <b>"+s(p[2])+"</b>"}</p>${!ok&&p[6]?"<p>🌱 <b>Solução:</b> "+s(p[6])+"</p>":""}`,"Continuar",()=>fim(ok))};
+  $("painel").append(b)});
+}
+function punir(i,n,pris){
+ const t=T[i];
+ if(t.escudo){t.escudo=0;return "🛡️ O escudo protegeu a "+nome(i)+"."}
+ if(pris){t.preso=1;return "⛓️ "+nome(i)+" vai perder a próxima vez."}
+ t.p=Math.max(0,t.p-n);return nome(i)+" voltou "+n+(n>1?" casas.":" casa.");
+}
+// Só a casa alcançada pelo dado ativa efeito, sem reações em cadeia.
+function casa(){
+ const t=T[vez],e=ESP[t.p];
+ if(e=="bom"){t.p+=2;log+=" ⭐ Mais 2 casas."}
+ if(e=="esc"){t.escudo=1;log+=" 🛡️ Ganhou um escudo."}
+ if(e=="ruim")log+=" "+punir(vez,1);
+ if(e=="pris")log+=" "+punir(vez,0,true);
+ if(e=="dem")log+=" 😈 "+punir(1-vez,1);
+ if(e=="troca"){t.troca=1;log+=" 🔄 A próxima pergunta desta equipe vai para a outra."}
+ if(t.p>=FIM)return defesa();
+ passa();
+}
+function defesa(){
+ const o=1-vez,d=1+Math.random()*6|0;
+ tela(`<h2>🏰 Base sob ataque!</h2><p><b>${s(T[o].d)}</b>, defenda a base da ${nome(o)}.</p><div class="dado">${"⚀⚁⚂⚃⚄⚅"[d-1]}</div>`,"Responder para defender",()=>pergunta(d,ok=>{
+  if(ok){T[vez].p=FIM-4;log="Base defendida! O atacante voltou 4 casas.";return passa()}
+  tela(`<h2>🏆 ${nome(vez)} venceu!</h2><p>${s(T[vez].a)} e ${s(T[vez].d)} conquistaram a base.</p>`,"Jogar de novo",()=>{$("jogo").hidden=true;$("inicio").hidden=false});
+ }));
+}
+function passa(){tela("","Próxima vez",()=>{vez=1-vez;turno()})}
+</script>
+</body>
+</html>
